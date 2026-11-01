@@ -168,6 +168,9 @@ app.MapGet("/tafsir/{surahNumber:int}/{ayahNumber:int}", async (int surahNumber,
     return Results.Json(tafsir);
 });
 
+app.MapGet("/privacy-policy", (IWebHostEnvironment env) =>
+    Results.File(Path.Combine(env.WebRootPath, "privacy-policy.html"), "text/html; charset=utf-8"));
+
 using (var scope = app.Services.CreateScope())
 {
     var initializer = scope.ServiceProvider.GetRequiredService<DailyAyahDatabaseInitializer>();
