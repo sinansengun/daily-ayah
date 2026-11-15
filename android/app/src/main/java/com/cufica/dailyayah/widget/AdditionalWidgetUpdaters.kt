@@ -177,8 +177,9 @@ private object WidgetPrayerCountdown {
             now.withSecond(0).withNano(0).plusMinutes(1)
         }
         val refreshAt = minOf(nextTick, prayerDateTime)
-        context.getSystemService(AlarmManager::class.java).setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
+        // Inexact and non-wakeup: no exact-alarm permission; ticks may lag and pause while the screen is off.
+        context.getSystemService(AlarmManager::class.java).set(
+            AlarmManager.RTC,
             refreshAt.toInstant().toEpochMilli(),
             pendingIntent
         )

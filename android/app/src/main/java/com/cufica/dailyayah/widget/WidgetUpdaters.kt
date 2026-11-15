@@ -153,8 +153,9 @@ object DailyAyahWidgetUpdater {
             now.withSecond(0).withNano(0).plusMinutes(1)
         }
         val refreshAt = minOf(nextTick, prayerDateTime)
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
+        // Inexact and non-wakeup: no exact-alarm permission; ticks may lag and pause while the screen is off.
+        alarmManager.set(
+            AlarmManager.RTC,
             refreshAt.toInstant().toEpochMilli(),
             pendingIntent
         )
