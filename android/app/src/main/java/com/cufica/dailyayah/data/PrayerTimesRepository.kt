@@ -6,8 +6,10 @@ import com.cufica.dailyayah.data.remote.DailyAyahApi
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import java.text.Normalizer
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -37,7 +39,9 @@ class PrayerTimesRepository @Inject constructor(
     }
 
     fun loadCached(city: String): PrayerTimes? = preferences.getString(city, null)?.let { cached ->
-        runCatching { json.decodeFromString<PrayerTimes>(cached) }.getOrNull()
+        runCatching { json.decodeFromString<PrayerTimes>(cached) }
+            .getOrNull()
+            ?.takeIf { isCachedCityValidForRequest(it.city, city) }
     }
 
     suspend fun cities(): List<String> = runCatching {
@@ -46,6 +50,21 @@ class PrayerTimesRepository @Inject constructor(
 
     companion object {
         val DefaultCities = listOf("Istanbul", "Ankara", "Izmir", "Bursa", "Antalya")
+        private val MerkezSuffix = Regex("\\s+merkez$", RegexOption.IGNORE_CASE)
+
         private fun today(): String = LocalDate.now(ZoneId.of("Europe/Istanbul")).toString()
+
+        private fun isCachedCityValidForRequest(cachedCity: String, requestedCity: String): Boolean {
+            val requested = requestedCity.trim()
+            val cityWithoutMerkez = requested.replace(MerkezSuffix, "")
+            return cityWithoutMerkez == requested ||
+                normalizeCity(cachedCity) == normalizeCity(cityWithoutMerkez)
+        }
+
+        private fun normalizeCity(city: String): String = Normalizer
+            .normalize(city, Normalizer.Form.NFD)
+            .replace("\\p{Mn}+".toRegex(), "")
+            .replace('ı', 'i')
+            .lowercase(Locale.ROOT)
     }
 }

@@ -76,7 +76,16 @@ public sealed class PrayerTimesService(HttpClient client, IMemoryCache cache)
     }
 
     private static bool NamesMatch(string value, string? candidate) =>
-        candidate is not null && string.Equals(NormalizeName(value), NormalizeName(candidate), StringComparison.Ordinal);
+        candidate is not null && string.Equals(NormalizeName(value), NormalizeRequestedName(candidate), StringComparison.Ordinal);
+
+    private static string NormalizeRequestedName(string value)
+    {
+        var normalized = NormalizeName(value);
+        const string merkezSuffix = " MERKEZ";
+        return normalized.EndsWith(merkezSuffix, StringComparison.Ordinal)
+            ? normalized[..^merkezSuffix.Length]
+            : normalized;
+    }
 
     private static string NormalizeName(string value) => value
         .Trim()
