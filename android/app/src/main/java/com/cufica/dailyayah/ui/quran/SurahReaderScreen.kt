@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
@@ -33,19 +33,15 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.cufica.dailyayah.data.model.AyahText
 import com.cufica.dailyayah.data.model.SurahDetail
-import com.cufica.dailyayah.ui.components.ArabicText
 import com.cufica.dailyayah.ui.components.DailyAyahBackground
 import com.cufica.dailyayah.ui.components.DetailTopBar
 import com.cufica.dailyayah.ui.components.ErrorState
 import com.cufica.dailyayah.ui.components.LoadingState
 import com.cufica.dailyayah.ui.components.PreviousNextBar
-import com.cufica.dailyayah.ui.components.QuranTextSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -78,11 +74,6 @@ internal fun SurahReaderScreen(
     onOpenTafsir: (surahNumber: Int, ayahNumber: Int) -> Unit,
     onAyahVisible: (SurahDetail, Int) -> Unit
 ) {
-    // The header is item 0, so an ayah's list index equals its number.
-    val listState = key(uiState.surahNumber) {
-        rememberLazyListState(uiState.initialAyahNumber.takeIf { it > 1 } ?: 0)
-    }
-    val scope = rememberCoroutineScope()
     var goToAyahVisible by rememberSaveable { mutableStateOf(false) }
     val surah = uiState.surah
 
@@ -99,7 +90,16 @@ internal fun SurahReaderScreen(
                 when {
                     uiState.isLoading -> LoadingState("Sure hazırlanıyor")
                     surah == null -> ErrorState("Sure alınamadı. Lütfen tekrar deneyin.", onRetry)
-                    else -> SurahContent(surah, listState, onOpenTafsir, onAyahVisible)
+                    else -> key(surah.surahNumber) {
+                        SurahContent(
+                            surah = surah,
+                            initialAyahNumber = uiState.initialAyahNumber,
+                            goToAyahVisible = goToAyahVisible,
+                            onGoToAyahDismiss = { goToAyahVisible = false },
+                            onOpenTafsir = onOpenTafsir,
+                            onAyahVisible = onAyahVisible
+                        )
+                    }
                 }
             }
             PreviousNextBar(
@@ -111,31 +111,29 @@ internal fun SurahReaderScreen(
             )
         }
     }
-
-    if (goToAyahVisible && surah != null) {
-        GoToAyahDialog(
-            ayahCount = surah.ayahs.size,
-            onDismiss = { goToAyahVisible = false },
-            onConfirm = { ayahNumber ->
-                goToAyahVisible = false
-                scope.launch { listState.scrollToItem(ayahNumber) }
-            }
-        )
-    }
 }
 
 @Composable
 private fun SurahContent(
     surah: SurahDetail,
-    listState: LazyListState,
+    initialAyahNumber: Int,
+    goToAyahVisible: Boolean,
+    onGoToAyahDismiss: () -> Unit,
     onOpenTafsir: (surahNumber: Int, ayahNumber: Int) -> Unit,
     onAyahVisible: (SurahDetail, Int) -> Unit
 ) {
-    LaunchedEffect(surah, listState) {
-        snapshotFlow { listState.firstVisibleItemIndex.coerceIn(1, surah.ayahs.size) }
-            .collectLatest { ayahNumber ->
+    val groups = remember(surah) { surah.ayahs.groupBySharedMeal() }
+    // Item 0 is the header, so the groups start at item 1.
+    val listState = rememberLazyListState(
+        if (initialAyahNumber > 1) groups.indexOfAyah(initialAyahNumber) + 1 else 0
+    )
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(groups, listState) {
+        snapshotFlow { (listState.firstVisibleItemIndex - 1).coerceIn(groups.indices) }
+            .collectLatest { groupIndex ->
                 delay(LAST_READ_DELAY_MILLIS)
-                onAyahVisible(surah, ayahNumber)
+                onAyahVisible(surah, groups[groupIndex].firstAyah)
             }
     }
 
@@ -145,14 +143,32 @@ private fun SurahContent(
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
         item(key = "header") { SurahHeader(surah) }
-        items(surah.ayahs, key = { it.ayahNumber }) { ayah ->
-            AyahRow(ayah) { onOpenTafsir(surah.surahNumber, ayah.ayahNumber) }
+        items(groups, key = { it.firstAyah }) { group ->
+            AyahRow(group) { onOpenTafsir(surah.surahNumber, group.firstAyah) }
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 20.dp),
                 color = MaterialTheme.colorScheme.outlineVariant
             )
         }
-        item(key = "source") { QuranTextSource(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) }
+        item(key = "source") {
+            Text(
+                "Meal: Elmalılı Hamdi Yazır",
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    if (goToAyahVisible) {
+        GoToAyahDialog(
+            ayahCount = surah.ayahs.size,
+            onDismiss = onGoToAyahDismiss,
+            onConfirm = { ayahNumber ->
+                onGoToAyahDismiss()
+                scope.launch { listState.scrollToItem(groups.indexOfAyah(ayahNumber) + 1) }
+            }
+        )
     }
 }
 
@@ -160,8 +176,8 @@ private fun SurahContent(
 private fun SurahHeader(surah: SurahDetail) {
     var aboutExpanded by rememberSaveable(surah.surahNumber) { mutableStateOf(false) }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
             listOfNotNull(
@@ -178,31 +194,34 @@ private fun SurahHeader(surah: SurahDetail) {
             }
             if (aboutExpanded) Text(about, style = MaterialTheme.typography.bodyMedium)
         }
-        surah.basmala?.let {
-            ArabicText(it, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), textAlign = TextAlign.Center)
-        }
+        Text(
+            "Arapça metin ve tefsir için ayete dokun.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
 @Composable
-private fun AyahRow(ayah: AyahText, onClick: () -> Unit) {
-    Column(
+private fun AyahRow(group: AyahGroup, onClick: () -> Unit) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClickLabel = "Tefsiri aç", onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                "${ayah.ayahNumber}. ayet",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.secondary
-            )
-            Text("Tefsir", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        }
-        ArabicText(ayah.arabicText, modifier = Modifier.fillMaxWidth())
-        Text(ayah.mealText, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            group.label,
+            modifier = Modifier.widthIn(min = 24.dp).alignByBaseline(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.secondary
+        )
+        Text(
+            group.mealText,
+            modifier = Modifier.weight(1f).alignByBaseline(),
+            style = MaterialTheme.typography.bodyLarge
+        )
     }
 }
 

@@ -30,11 +30,11 @@ import androidx.compose.ui.unit.sp
 import com.cufica.dailyayah.ui.theme.AmiriQuran
 
 @Composable
-fun ArabicText(text: String, modifier: Modifier = Modifier, textAlign: TextAlign = TextAlign.Right) {
+fun ArabicText(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier,
-        textAlign = textAlign,
+        textAlign = TextAlign.Right,
         style = TextStyle(
             fontFamily = AmiriQuran,
             fontSize = 26.sp,
