@@ -42,6 +42,14 @@ data class CacheReferenceEntity(
     val etag: String?
 )
 
+@Entity(tableName = "surah_cache")
+data class SurahCacheEntity(
+    @PrimaryKey val key: String,
+    val json: String,
+    @ColumnInfo(name = "fetched_at_millis")
+    val fetchedAtMillis: Long
+)
+
 @Entity(tableName = "tafsir_ayah")
 data class TafsirAyahEntity(
     @PrimaryKey

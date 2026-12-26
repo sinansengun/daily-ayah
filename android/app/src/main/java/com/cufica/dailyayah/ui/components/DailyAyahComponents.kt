@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
 import com.cufica.dailyayah.R
+import java.util.Locale
 
 @Composable
 fun DailyAyahBackground(
@@ -70,7 +71,7 @@ fun ScreenHeader(
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                text = eyebrow.uppercase(),
+                text = eyebrow.uppercase(Locale("tr", "TR")),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary
             )

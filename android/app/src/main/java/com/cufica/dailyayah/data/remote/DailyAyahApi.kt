@@ -2,6 +2,8 @@ package com.cufica.dailyayah.data.remote
 
 import com.cufica.dailyayah.data.model.DailyAyah
 import com.cufica.dailyayah.data.model.DailyAyahHistoryResponse
+import com.cufica.dailyayah.data.model.SurahDetail
+import com.cufica.dailyayah.data.model.SurahListResponse
 import com.cufica.dailyayah.data.model.TafsirAyah
 import com.cufica.dailyayah.data.model.PrayerTimes
 import com.cufica.dailyayah.data.model.PrayerTimesCitiesResponse
@@ -27,6 +29,12 @@ interface DailyAyahApi {
         @Path("surahNumber") surahNumber: Int,
         @Path("ayahNumber") ayahNumber: Int
     ): Response<TafsirAyah>
+
+    @GET("surahs")
+    suspend fun fetchSurahs(): Response<SurahListResponse>
+
+    @GET("surahs/{surahNumber}")
+    suspend fun fetchSurah(@Path("surahNumber") surahNumber: Int): Response<SurahDetail>
 
     @GET("prayer-times")
     suspend fun fetchPrayerTimes(@Query("city") city: String): Response<PrayerTimes>

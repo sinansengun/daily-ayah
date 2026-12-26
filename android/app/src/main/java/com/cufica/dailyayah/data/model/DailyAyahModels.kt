@@ -44,6 +44,33 @@ data class TafsirAyah(
 )
 
 @Serializable
+data class SurahSummary(
+    val surahNumber: Int,
+    val name: String,
+    val totalAyahCount: Int,
+    val nuzulOrder: Int? = null
+)
+
+@Serializable
+data class SurahListResponse(val items: List<SurahSummary>)
+
+@Serializable
+data class AyahText(val ayahNumber: Int, val arabicText: String, val mealText: String)
+
+@Serializable
+data class SurahDetail(
+    val surahNumber: Int,
+    val name: String,
+    val totalAyahCount: Int,
+    val nuzulOrder: Int? = null,
+    val aboutText: String? = null,
+    val basmala: String? = null,
+    val ayahs: List<AyahText>
+)
+
+data class LastReadAyah(val surahNumber: Int, val surahName: String, val ayahNumber: Int)
+
+@Serializable
 data class ZikirmatikState(
     val name: String = "Subhanallah",
     val target: Int = 33,

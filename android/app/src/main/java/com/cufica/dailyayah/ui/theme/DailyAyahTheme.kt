@@ -62,6 +62,8 @@ val Newsreader = FontFamily(
     Font(R.font.newsreader_variable, FontWeight.SemiBold)
 )
 
+val AmiriQuran = FontFamily(Font(R.font.amiri_quran))
+
 private val DailyAyahTypography = Typography(
     displayLarge = TextStyle(fontFamily = Newsreader, fontWeight = FontWeight.Medium, fontSize = 56.sp, lineHeight = 60.sp),
     headlineLarge = TextStyle(fontFamily = Newsreader, fontWeight = FontWeight.Medium, fontSize = 34.sp, lineHeight = 40.sp),

@@ -296,7 +296,7 @@ private fun ErrorContent(message: String, onRefresh: () -> Unit) {
     }
 }
 
-data class AyahRoute(val surahNumber: Int, val ayahNumber: Int, val reference: String)
+data class AyahRoute(val surahNumber: Int, val ayahNumber: Int, val reference: String = "")
 
 sealed interface DetailDestination {
     data class Tafsir(val route: AyahRoute) : DetailDestination

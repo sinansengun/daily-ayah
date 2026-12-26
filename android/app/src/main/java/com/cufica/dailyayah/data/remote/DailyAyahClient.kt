@@ -2,13 +2,18 @@ package com.cufica.dailyayah.data.remote
 
 import com.cufica.dailyayah.data.model.DailyAyah
 import com.cufica.dailyayah.data.model.DailyAyahHistoryResponse
+import com.cufica.dailyayah.data.model.SurahDetail
+import com.cufica.dailyayah.data.model.SurahListResponse
 import com.cufica.dailyayah.data.model.TafsirAyah
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 
 interface DailyAyahClient {
     suspend fun fetchDailyAyah(etag: String? = null): NetworkResult<DailyAyah>
     suspend fun fetchHistory(days: Int): NetworkResult<DailyAyahHistoryResponse>
     suspend fun fetchTafsir(surahNumber: Int, ayahNumber: Int): NetworkResult<TafsirAyah>
+    suspend fun fetchSurahs(): NetworkResult<SurahListResponse>
+    suspend fun fetchSurah(surahNumber: Int): NetworkResult<SurahDetail>
 }
 
 sealed interface NetworkResult<out T> {
@@ -31,6 +36,12 @@ class RetrofitDailyAyahClient @Inject constructor(
     override suspend fun fetchTafsir(surahNumber: Int, ayahNumber: Int): NetworkResult<TafsirAyah> =
         request { api.fetchTafsir(surahNumber, ayahNumber) }
 
+    override suspend fun fetchSurahs(): NetworkResult<SurahListResponse> =
+        request { api.fetchSurahs() }
+
+    override suspend fun fetchSurah(surahNumber: Int): NetworkResult<SurahDetail> =
+        request { api.fetchSurah(surahNumber) }
+
     private suspend fun <T> request(call: suspend () -> retrofit2.Response<T>): NetworkResult<T> = try {
         val response = call()
         when {
@@ -41,6 +52,8 @@ class RetrofitDailyAyahClient @Inject constructor(
             response.code() == 404 -> NetworkResult.NotFound
             else -> NetworkResult.HttpError(response.code())
         }
+    } catch (exception: CancellationException) {
+        throw exception
     } catch (exception: Exception) {
         NetworkResult.Failure(exception)
     }

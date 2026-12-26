@@ -20,7 +20,10 @@ object DatabaseModule {
         context,
         DailyAyahDatabase::class.java,
         "daily-ayah.db"
-    ).build()
+    )
+        // The database only holds data that can be fetched again.
+        .fallbackToDestructiveMigration(dropAllTables = true)
+        .build()
 
     @Provides
     fun provideDailyAyahDao(database: DailyAyahDatabase): DailyAyahDao = database.dailyAyahDao()

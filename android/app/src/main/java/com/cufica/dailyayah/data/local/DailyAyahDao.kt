@@ -17,6 +17,12 @@ interface DailyAyahDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertTafsir(item: TafsirAyahEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSurahCache(item: SurahCacheEntity)
+
+    @Query("SELECT * FROM surah_cache WHERE `key` = :key LIMIT 1")
+    suspend fun surahCache(key: String): SurahCacheEntity?
+
     @Query("SELECT * FROM daily_ayah WHERE id = :id LIMIT 1")
     suspend fun dailyAyah(id: String): DailyAyahEntity?
 
