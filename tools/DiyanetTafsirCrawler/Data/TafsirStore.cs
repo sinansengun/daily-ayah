@@ -246,19 +246,17 @@ public sealed class TafsirStore(string connectionString)
         await using var upsert = connection.CreateCommand();
         upsert.CommandText = """
             INSERT INTO tafsir_ayahs (
-                surah_number, ayah_number, ayah_range_start, ayah_range_end, surah_name, arabic_text, meal_text,
+                surah_number, ayah_number, ayah_range_start, ayah_range_end, surah_name,
                 tafsir_text, source_reference, source_url, content_hash
             )
             VALUES (
-                @surah_number, @ayah_number, @ayah_range_start, @ayah_range_end, @surah_name, @arabic_text, @meal_text,
+                @surah_number, @ayah_number, @ayah_range_start, @ayah_range_end, @surah_name,
                 @tafsir_text, @source_reference, @source_url, @content_hash
             )
             ON CONFLICT (surah_number, ayah_number) DO UPDATE SET
                 ayah_range_start = EXCLUDED.ayah_range_start,
                 ayah_range_end = EXCLUDED.ayah_range_end,
                 surah_name = EXCLUDED.surah_name,
-                arabic_text = EXCLUDED.arabic_text,
-                meal_text = EXCLUDED.meal_text,
                 tafsir_text = EXCLUDED.tafsir_text,
                 source_reference = EXCLUDED.source_reference,
                 source_url = EXCLUDED.source_url,
@@ -270,8 +268,6 @@ public sealed class TafsirStore(string connectionString)
         upsert.Parameters.AddWithValue("ayah_range_start", ayah.AyahRangeStart);
         upsert.Parameters.AddWithValue("ayah_range_end", ayah.AyahRangeEnd);
         upsert.Parameters.AddWithValue("surah_name", ayah.SurahName);
-        upsert.Parameters.AddWithValue("arabic_text", DbValue(ayah.ArabicText));
-        upsert.Parameters.AddWithValue("meal_text", ayah.MealText);
         upsert.Parameters.AddWithValue("tafsir_text", ayah.TafsirText);
         upsert.Parameters.AddWithValue("source_reference", DbValue(ayah.SourceReference));
         upsert.Parameters.AddWithValue("source_url", ayah.SourceUri.ToString());

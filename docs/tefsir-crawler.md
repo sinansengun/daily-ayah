@@ -18,6 +18,8 @@ The crawler creates these tables if they do not exist:
 - `tafsir_ayahs`
 - `tafsir_crawl_runs`
 
+`tafsir_ayahs` holds only tafsir. Arabic text and meal live in `quran_ayahs`, which the backend fills on startup.
+
 Ayahs are keyed by `(surah_number, ayah_number)`, so rerunning the crawler updates existing rows instead of creating duplicates.
 
 ## Connection

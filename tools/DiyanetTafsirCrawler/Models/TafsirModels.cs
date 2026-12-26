@@ -59,8 +59,6 @@ public sealed record TafsirAyah(
     int AyahNumber,
     int AyahRangeStart,
     int AyahRangeEnd,
-    string? ArabicText,
-    string MealText,
     string TafsirText,
     string? SourceReference,
     Uri SourceUri)
@@ -71,8 +69,6 @@ public sealed record TafsirAyah(
         AyahNumber.ToString(),
         AyahRangeStart.ToString(),
         AyahRangeEnd.ToString(),
-        ArabicText ?? string.Empty,
-        MealText,
         TafsirText,
         SourceReference ?? string.Empty,
         SourceUri.ToString()

@@ -6,6 +6,7 @@ public sealed class DailyAyahDbContext(DbContextOptions<DailyAyahDbContext> opti
 {
     public DbSet<TafsirAyahEntity> TafsirAyahs => Set<TafsirAyahEntity>();
     public DbSet<TafsirSurahEntity> TafsirSurahs => Set<TafsirSurahEntity>();
+    public DbSet<QuranAyahEntity> QuranAyahs => Set<QuranAyahEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -18,14 +19,23 @@ public sealed class DailyAyahDbContext(DbContextOptions<DailyAyahDbContext> opti
             entity.Property(ayah => ayah.AyahRangeStart).HasColumnName("ayah_range_start");
             entity.Property(ayah => ayah.AyahRangeEnd).HasColumnName("ayah_range_end");
             entity.Property(ayah => ayah.SurahName).HasColumnName("surah_name");
-            entity.Property(ayah => ayah.ArabicText).HasColumnName("arabic_text");
-            entity.Property(ayah => ayah.MealText).HasColumnName("meal_text");
             entity.Property(ayah => ayah.TafsirText).HasColumnName("tafsir_text");
             entity.Property(ayah => ayah.SourceReference).HasColumnName("source_reference");
             entity.Property(ayah => ayah.SourceUrl).HasColumnName("source_url");
             entity.Property(ayah => ayah.ContentHash).HasColumnName("content_hash");
             entity.Property(ayah => ayah.CreatedAtUtc).HasColumnName("created_at_utc");
             entity.Property(ayah => ayah.UpdatedAtUtc).HasColumnName("updated_at_utc");
+        });
+
+        modelBuilder.Entity<QuranAyahEntity>(entity =>
+        {
+            entity.ToTable("quran_ayahs");
+            entity.HasKey(ayah => new { ayah.SurahNumber, ayah.AyahNumber });
+            entity.Property(ayah => ayah.SurahNumber).HasColumnName("surah_number");
+            entity.Property(ayah => ayah.AyahNumber).HasColumnName("ayah_number");
+            entity.Property(ayah => ayah.Basmala).HasColumnName("basmala");
+            entity.Property(ayah => ayah.ArabicText).HasColumnName("arabic_text");
+            entity.Property(ayah => ayah.MealText).HasColumnName("meal_text");
         });
 
         modelBuilder.Entity<TafsirSurahEntity>(entity =>
@@ -57,14 +67,21 @@ public sealed class TafsirAyahEntity
     public int AyahRangeStart { get; set; }
     public int AyahRangeEnd { get; set; }
     public string SurahName { get; set; } = string.Empty;
-    public string? ArabicText { get; set; }
-    public string MealText { get; set; } = string.Empty;
     public string TafsirText { get; set; } = string.Empty;
     public string? SourceReference { get; set; }
     public string SourceUrl { get; set; } = string.Empty;
     public string ContentHash { get; set; } = string.Empty;
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset UpdatedAtUtc { get; set; }
+}
+
+public sealed class QuranAyahEntity
+{
+    public int SurahNumber { get; set; }
+    public int AyahNumber { get; set; }
+    public string? Basmala { get; set; }
+    public string ArabicText { get; set; } = string.Empty;
+    public string MealText { get; set; } = string.Empty;
 }
 
 public sealed class TafsirSurahEntity

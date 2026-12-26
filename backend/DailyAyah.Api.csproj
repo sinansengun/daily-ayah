@@ -10,4 +10,8 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
     <PackageReference Include="Sentry.AspNetCore" Version="6.12.1" />
   </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Quran\*.txt" LogicalName="Quran.%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

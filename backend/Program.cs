@@ -44,6 +44,8 @@ builder.Services.AddHttpClient<PrayerTimesService>(client =>
 var databaseOptions = new DailyAyahDatabaseOptions(DailyAyahDatabaseConfig.ResolveConnectionString(builder.Configuration));
 builder.Services.AddSingleton(databaseOptions);
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<QuranTextSeeder>();
+builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
 builder.Services.AddSingleton<IDailyAyahRecordStore>(provider =>
 {
     var options = provider.GetRequiredService<DailyAyahDatabaseOptions>();
@@ -75,6 +77,8 @@ builder.Services.AddSingleton<DailyAyahService>();
 builder.Services.AddHostedService<DailyAyahRefreshHostedService>();
 
 var app = builder.Build();
+
+app.UseResponseCompression();
 
 app.UseExceptionHandler(errorApp =>
 {
@@ -144,6 +148,47 @@ app.MapGet("/prayer-times/cities", (PrayerTimesService service) => Results.Json(
     items = service.SupportedCities.Order()
 }));
 
+app.MapGet("/surahs", async (HttpContext context, ITafsirAyahStore store, CancellationToken cancellationToken) =>
+{
+    var items = await store.GetSurahsAsync(cancellationToken);
+    if (items.Count == 0)
+    {
+        return Results.NotFound(new
+        {
+            error = "SurahsNotFound",
+            message = "Surah list is not available yet."
+        });
+    }
+
+    context.Response.Headers.CacheControl = "public, max-age=86400";
+    return Results.Json(new { items });
+});
+
+app.MapGet("/surahs/{surahNumber:int}", async (int surahNumber, HttpContext context, ITafsirAyahStore store, CancellationToken cancellationToken) =>
+{
+    if (surahNumber is < 1 or > 114)
+    {
+        return Results.BadRequest(new
+        {
+            error = "ValidationError",
+            message = "Surah number must be between 1 and 114."
+        });
+    }
+
+    var surah = await store.GetSurahAsync(surahNumber, cancellationToken);
+    if (surah is null)
+    {
+        return Results.NotFound(new
+        {
+            error = "SurahNotFound",
+            message = "Surah is not available yet."
+        });
+    }
+
+    context.Response.Headers.CacheControl = "public, max-age=86400";
+    return Results.Json(surah);
+});
+
 app.MapGet("/tafsir/{surahNumber:int}/{ayahNumber:int}", async (int surahNumber, int ayahNumber, ITafsirAyahStore store, CancellationToken cancellationToken) =>
 {
     if (surahNumber is < 1 or > 114 || ayahNumber < 1)
@@ -180,6 +225,15 @@ using (var scope = app.Services.CreateScope())
     if (!database.IsConfigured)
     {
         app.Logger.LogWarning("Daily ayah database is not configured. Set DATABASE_URL or ConnectionStrings__DailyAyahDb to persist crawled records.");
+    }
+
+    try
+    {
+        await scope.ServiceProvider.GetRequiredService<QuranTextSeeder>().SeedAsync(app.Lifetime.ApplicationStopping);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Quran text could not be written to the database, surah and tafsir requests will fail until the next restart.");
     }
 
     try

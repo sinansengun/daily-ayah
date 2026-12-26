@@ -18,6 +18,20 @@ dotnet run --project DailyAyah.Api.csproj --urls http://127.0.0.1:8787
 - `GET /health`
 - `GET /daily-ayah`
 - `GET /daily-ayah/history?days=7`
+- `GET /surahs`: surah list
+- `GET /surahs/{surahNumber}`: surah info with the Arabic text and meal of every ayah
+- `GET /tafsir/{surahNumber}/{ayahNumber}`: tafsir of one ayah
+
+## Quran text
+
+Arabic text and meal live only in the `quran_ayahs` table, and tafsir lives only in `tafsir_ayahs`.
+
+On startup, the API creates `quran_ayahs` and inserts any missing ayahs from the files embedded from `Quran/`. Once all 6236 ayahs are present, it drops the old `arabic_text` and `meal_text` columns from `tafsir_ayahs`.
+
+- `quran-uthmani.txt`: Arabic text from [Tanzil](https://tanzil.net) (CC BY 3.0). Keep the file verbatim, including its copyright notice, and show the source with a link in clients.
+- `tr.yazir.txt`: Elmalılı Hamdi Yazır meal from [Tanzil translations](https://tanzil.net/trans/), provided for non-commercial use only.
+
+Surah names, surah info, and tafsir come from the `tafsir_surahs` and `tafsir_ayahs` tables.
 
 ## Notes
 

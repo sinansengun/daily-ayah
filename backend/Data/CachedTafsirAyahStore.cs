@@ -27,4 +27,38 @@ public sealed class CachedTafsirAyahStore(ITafsirAyahStore inner, IMemoryCache c
 
         return tafsir;
     }
+
+    public async Task<IReadOnlyList<SurahSummaryResponse>> GetSurahsAsync(CancellationToken cancellationToken = default)
+    {
+        const string cacheKey = "surahs";
+        if (cache.TryGetValue(cacheKey, out IReadOnlyList<SurahSummaryResponse>? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        var surahs = await inner.GetSurahsAsync(cancellationToken);
+        if (surahs.Count > 0)
+        {
+            cache.Set(cacheKey, surahs, CacheOptions);
+        }
+
+        return surahs;
+    }
+
+    public async Task<SurahDetailResponse?> GetSurahAsync(int surahNumber, CancellationToken cancellationToken = default)
+    {
+        var cacheKey = $"surah:{surahNumber}";
+        if (cache.TryGetValue(cacheKey, out SurahDetailResponse? cached))
+        {
+            return cached;
+        }
+
+        var surah = await inner.GetSurahAsync(surahNumber, cancellationToken);
+        if (surah is not null)
+        {
+            cache.Set(cacheKey, surah, CacheOptions);
+        }
+
+        return surah;
+    }
 }

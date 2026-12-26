@@ -34,8 +34,6 @@ public sealed class TafsirDatabaseInitializer(string connectionString)
                 ayah_range_start integer NOT NULL,
                 ayah_range_end integer NOT NULL,
                 surah_name text NOT NULL,
-                arabic_text text NULL,
-                meal_text text NOT NULL,
                 tafsir_text text NOT NULL,
                 source_reference text NULL,
                 source_url text NOT NULL,

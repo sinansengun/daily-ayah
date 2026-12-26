@@ -57,4 +57,23 @@ public sealed record TafsirAyahResponse(
     string SourceUrl
 );
 
+public sealed record SurahSummaryResponse(
+    int SurahNumber,
+    string Name,
+    int TotalAyahCount,
+    int? NuzulOrder
+);
+
+public sealed record SurahDetailResponse(
+    int SurahNumber,
+    string Name,
+    int TotalAyahCount,
+    int? NuzulOrder,
+    string? AboutText,
+    string? Basmala,
+    IReadOnlyList<AyahTextResponse> Ayahs
+);
+
+public sealed record AyahTextResponse(int AyahNumber, string ArabicText, string MealText);
+
 public sealed record ServiceSnapshot(bool HasData, string? LastFetchedAt);

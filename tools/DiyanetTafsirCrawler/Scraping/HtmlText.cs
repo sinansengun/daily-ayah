@@ -39,14 +39,6 @@ public static partial class HtmlText
             : Normalize(node.InnerText);
     }
 
-    public static string RemoveVerseNumbers(string text)
-    {
-        return Normalize(VerseNumberRegex().Replace(text, " "));
-    }
-
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhitespaceRegex();
-
-    [GeneratedRegex(@"[﴿﴾]\s*[\d\u0660-\u0669]+\s*[﴿﴾]|\A\s*[﴿﴾(]?\s*[\d\u0660-\u0669]+\s*[﴿﴾)]?\s*|[﴿﴾۝]")]
-    private static partial Regex VerseNumberRegex();
 }

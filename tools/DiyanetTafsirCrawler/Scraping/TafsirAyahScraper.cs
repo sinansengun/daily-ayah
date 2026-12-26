@@ -10,8 +10,6 @@ public sealed partial class TafsirAyahScraper(DiyanetPageClient pageClient)
     {
         var document = await pageClient.GetDocumentAsync(ayahLink.SourceUri, cancellationToken);
         var surahName = HtmlText.Normalize(document.DocumentNode.SelectSingleNode("//h1")?.InnerText).Replace(" Suresi", string.Empty, StringComparison.OrdinalIgnoreCase);
-        var arabicText = HtmlText.NullIfEmpty(HtmlText.RemoveVerseNumbers(HtmlText.FromNode(SelectByClass(document, "arabic-text"))));
-        var mealText = HtmlText.RemoveVerseNumbers(HtmlText.FromNode(SelectByClass(document, "meal-text")));
         var tefsirRaw = HtmlText.FromNode(SelectByClass(document, "tefsir-text"));
         var sourceReference = ExtractSourceReference(tefsirRaw);
         var tefsirText = RemoveSourceReference(tefsirRaw);
@@ -27,11 +25,6 @@ public sealed partial class TafsirAyahScraper(DiyanetPageClient pageClient)
             throw new InvalidOperationException($"Expected ayah range {ayahLink.StartAyahNumber}-{ayahLink.EndAyahNumber}, but page returned {pageRange.Start}-{pageRange.End}: {ayahLink.SourceUri}");
         }
 
-        if (string.IsNullOrWhiteSpace(mealText))
-        {
-            throw new InvalidOperationException($"Meal text not found: {ayahLink.SourceUri}");
-        }
-
         if (string.IsNullOrWhiteSpace(tefsirText))
         {
             throw new InvalidOperationException($"Tafsir text not found: {ayahLink.SourceUri}");
@@ -44,8 +37,6 @@ public sealed partial class TafsirAyahScraper(DiyanetPageClient pageClient)
                 ayahNumber,
                 ayahLink.StartAyahNumber,
                 ayahLink.EndAyahNumber,
-                arabicText,
-                mealText,
                 tefsirText,
                 sourceReference,
                 ayahLink.SourceUri))
